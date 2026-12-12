@@ -1,8 +1,22 @@
 import React, { useMemo } from 'react';
 import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig, interpolate, spring } from 'remotion';
 import { ThreeCanvas } from '@remotion/three';
-import { useGLTF, Environment, ContactShadows, Sparkles, Center } from '@react-three/drei';
+import { useGLTF, ContactShadows, Sparkles, Center } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
+
+class ModelErrorBoundary extends React.Component<any, { hasError: boolean }> {
+  constructor(props: any) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) return this.props.fallback;
+    return this.props.children;
+  }
+}
 
 function CarOrEngineModel({ file, position, targetSize = 2.2, rotation = [0, 0, 0] }: any) {
   const { scene } = useGLTF(staticFile(file));
@@ -17,18 +31,23 @@ function CarOrEngineModel({ file, position, targetSize = 2.2, rotation = [0, 0, 
 }
 
 function SafeModel(props: any) {
-  try {
-    return <CarOrEngineModel {...props} />;
-  } catch {
-    return (
-      <group position={props.position} rotation={props.rotation}>
-        <mesh position={[0, 0.55, 0]}>
-          <boxGeometry args={[1.9, 0.65, 4.4]} />
-          <meshStandardMaterial color={props.fallbackColor || '#00f0ff'} metalness={0.85} roughness={0.15} />
-        </mesh>
-      </group>
-    );
-  }
+  const fallbackMesh = (
+    <group position={props.position} rotation={props.rotation}>
+      <mesh position={[0, 0.55, 0]}>
+        <boxGeometry args={[1.9, 0.65, 4.4]} />
+        <meshStandardMaterial color={props.fallbackColor || '#00f0ff'} metalness={0.85} roughness={0.15} />
+      </mesh>
+      <mesh position={[0, 1.05, -0.3]}>
+        <boxGeometry args={[1.55, 0.48, 2.1]} />
+        <meshStandardMaterial color="#0b0d12" metalness={0.95} roughness={0.05} />
+      </mesh>
+    </group>
+  );
+  return (
+    <ModelErrorBoundary fallback={fallbackMesh}>
+      <CarOrEngineModel {...props} />
+    </ModelErrorBoundary>
+  );
 }
 
 function CinematicCamera({ frame }: { frame: number }) {
@@ -102,9 +121,10 @@ export const MyComposition: React.FC<any> = ({
       <ThreeCanvas width={width} height={height} camera={{ position: [0, 2.5, 7], fov: 40 }}>
         <color attach="background" args={['#030508']} />
         <fog attach="fog" args={['#030508', 14, 65]} />
-        <Environment preset="night" />
-        <ambientLight intensity={0.7} />
-        <directionalLight position={[8, 15, 10]} intensity={2.5} color="#ffffff" />
+        <hemisphereLight args={['#00f0ff', '#ff1e56', 1.4]} />
+        <ambientLight intensity={0.9} />
+        <directionalLight position={[8, 15, 10]} intensity={3.0} color="#ffffff" />
+        <directionalLight position={[-8, 10, -10]} intensity={2.0} color="#00f0ff" />
         <pointLight position={[-5, 4, 2]} intensity={8} distance={20} color="#00f0ff" />
         <pointLight position={[5, 4, 2]} intensity={8} distance={20} color="#ff1e56" />
         <Sparkles count={80} scale={[14, 8, 30]} size={3.5} speed={2.5} color="#00f0ff" />
