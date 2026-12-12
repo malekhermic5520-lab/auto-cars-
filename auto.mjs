@@ -37,8 +37,8 @@ async function run() {
   await download3DModel(data.engineQuery, 'engine.glb');
 
   const tts = new EdgeTTS();
-  await tts.synthesize(data.narration, 'en-US-ChristopherNeural', { rate: '+12%' });
-  await tts.toFile('public/voice.mp3');
+ const scriptText = Array.isArray(data.narration) ? data.narration.join(' ') : String(data.narration || 'Check out this insane engine build and drag race!');
+await tts.synthesize({ text: scriptText, voice: 'en-US-ChristopherNeural' });
 
   fs.writeFileSync('props.json', JSON.stringify(data));
   execSync('npx remotion render src/index.ts MyComp out.mp4 --props=./props.json', { stdio: 'inherit' });
