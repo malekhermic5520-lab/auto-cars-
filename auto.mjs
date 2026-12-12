@@ -15,10 +15,11 @@ async function download3DModel(query, outputFilename) {
       const fileRes = await fetch(url);
       fs.writeFileSync(`public/${outputFilename}`, Buffer.from(await fileRes.arrayBuffer()));
     }
-  } catch {}
+  } catch (e) { console.log('3D fallback:', e.message); }
 }
 
 async function run() {
+  console.log('1. Starting video generation...');
   if (!fs.existsSync('public')) fs.mkdirSync('public');
   const usedFile = 'used_ideas.json';
   const usedIdeas = fs.existsSync(usedFile) ? JSON.parse(fs.readFileSync(usedFile, 'utf8')) : [];
@@ -31,23 +32,29 @@ async function run() {
 
   const result = await model.generateContent(prompt);
   const data = JSON.parse(result.response.text().replace(/```json|```/g, '').trim());
+  console.log('2. Idea created:', data.title);
 
   await download3DModel(data.car1Query, 'car1.glb');
   await download3DModel(data.car2Query, 'car2.glb');
   await download3DModel(data.engineQuery, 'engine.glb');
 
+  console.log('3. Generating voice...');
   const scriptText = Array.isArray(data.narration) ? data.narration.join(' ') : String(data.narration || 'Check out this insane engine build and drag race!');
   const tts = new EdgeTTS(scriptText, 'en-US-ChristopherNeural', { rate: '+12%' });
   const audioResult = await tts.synthesize();
   fs.writeFileSync('public/voice.mp3', Buffer.from(await audioResult.audio.arrayBuffer()));
 
-
+  console.log('4. Rendering 3D video...');
   fs.writeFileSync('props.json', JSON.stringify(data));
   execSync('npx remotion render src/index.ts MyComp out.mp4 --props=./props.json', { stdio: 'inherit' });
 
+  console.log('5. Connecting to YouTube...');
   const oauth2Client = new google.auth.OAuth2(process.env.YOUTUBE_CLIENT_ID, process.env.YOUTUBE_CLIENT_SECRET);
   oauth2Client.setCredentials({ refresh_token: process.env.YOUTUBE_REFRESH_TOKEN });
   const youtube = google.youtube({ version: 'v3', auth: oauth2Client });
+
+  const ch = await youtube.channels.list({ part: ['snippet'], mine: true });
+  console.log('TARGET CHANNEL:', ch.data.items?.[0]?.snippet?.title);
 
   await youtube.videos.insert({
     part: ['snippet', 'status'],
@@ -57,5 +64,10 @@ async function run() {
 
   usedIdeas.push(data.title);
   fs.writeFileSync(usedFile, JSON.stringify(usedIdeas, null, 2));
+  console.log('6. DONE! Video uploaded successfully!');
 }
-run();
+
+run().catch(err => {
+  console.error('FATAL ERROR:', err);
+  process.exit(1);
+});
