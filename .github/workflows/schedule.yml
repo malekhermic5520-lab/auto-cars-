@@ -27,5 +27,6 @@ jobs:
           git add used_ideas.json || exit 0
           git commit -m "update ideas" || exit 0
           git push || exit 0
+      - run: npm install && npm install google-tts-api
 
 
