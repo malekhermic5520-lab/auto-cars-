@@ -72,7 +72,7 @@ async function run() {
   execSync('ffmpeg -y -i public/raw_voice.mp3 -af "asetrate=24000*0.84,aresample=24000,atempo=1.25,bass=g=6" public/voice.mp3', { stdio: 'inherit' });
 
   fs.writeFileSync('props.json', JSON.stringify(data));
-  execSync('npx remotion render src/index.ts MyComp out.mp4 --props=./props.json --crf=18 --concurrency=2', { stdio: 'inherit' });
+  execSync('npx remotion render src/index.ts MyComp out.mp4 --props=./props.json --gl=angle --crf=18 --concurrency=2', { stdio: 'inherit' });
 
   const oauth2Client = new google.auth.OAuth2(process.env.YOUTUBE_CLIENT_ID, process.env.YOUTUBE_CLIENT_SECRET);
   oauth2Client.setCredentials({ refresh_token: process.env.YOUTUBE_REFRESH_TOKEN });
@@ -89,5 +89,6 @@ async function run() {
 }
 
 run().catch(e => { console.error(e); process.exit(1); });
+
 
 
