@@ -6,11 +6,14 @@ import fs from 'fs';
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
+const GH_RAW = ['https:/', 'https://githubusercontent.com', 'KhronosGroup/glTF-Sample-Assets/main/Models'].join('/');
 const FALLBACK_MODELS = {
-  car1: 'https://githubusercontent.com',
-  car2: 'https://githubusercontent.com',
-  engine: 'https://githubusercontent.com',
+  car1: `${GH_RAW}/ToyCar/glTF-Binary/ToyCar.glb`,
+  car2: `${GH_RAW}/CesiumMilkTruck/glTF-Binary/CesiumMilkTruck.glb`,
+  engine: `${GH_RAW}/2CylinderEngine/glTF-Binary/2CylinderEngine.glb`,
 };
+
+const SKETCHFAB_API = ['https:/', 'https://sketchfab.com', 'v3'].join('/');
 
 async function downloadFromSketchfab(query, type, outputFilename) {
   const token = process.env.SKETCHFAB_TOKEN;
@@ -19,11 +22,11 @@ async function downloadFromSketchfab(query, type, outputFilename) {
     for (const term of searchTerms) {
       try {
         const headers = { Authorization: `Token ${token}` };
-        const res = await fetch(`https://sketchfab.com{encodeURIComponent(term)}&downloadable=true&archives_flavours=false`, { headers });
+        const res = await fetch(`${SKETCHFAB_API}/search?type=models&q=${encodeURIComponent(term)}&downloadable=true&archives_flavours=false`, { headers });
         const data = await res.json();
         const modelItem = data.results?.find(m => m.vertexCount < 150000);
         if (modelItem?.uid) {
-          const dlRes = await fetch(`https://sketchfab.com{modelItem.uid}/download`, { headers });
+          const dlRes = await fetch(`${SKETCHFAB_API}/models/${modelItem.uid}/download`, { headers });
           const dlData = await dlRes.json();
           if (dlData.glb?.url) {
             const f = await fetch(dlData.glb.url);
