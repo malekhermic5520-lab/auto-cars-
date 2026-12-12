@@ -1,5 +1,5 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
+import * as googleTTS from 'google-tts-api';
 import { google } from 'googleapis';
 import { execSync } from 'child_process';
 import fs from 'fs';
@@ -57,7 +57,7 @@ async function run() {
   const prompt = `Create an intense, viral 15-second car tuning & drag-race battle script in English.
   Do NOT repeat: ${JSON.stringify(usedIdeas)}.
   Return ONLY valid JSON:
-  {"title":"Title #shorts","description":"Desc","car1Name":"SUPRA MK4","car2Name":"MUSTANG GT","car1Query":"supra sports car","car2Query":"mustang muscle car","engineQuery":"turbo engine","car1Hp":980,"car2Hp":810,"narration":"32 words deep dramatic announcer script","subtitles":["Part 1","Part 2","Part 3"]}`;
+  {"title":"Title #shorts","description":"Desc","car1Name":"SUPRA MK4","car2Name":"MUSTANG GT","car1Query":"supra sports car","car2Query":"mustang muscle car","engineQuery":"turbo engine","car1Hp":980,"car2Hp":810,"narration":"30 words deep dramatic announcer script","subtitles":["Part 1","Part 2","Part 3"]}`;
 
   const result = await model.generateContent(prompt);
   const data = JSON.parse(result.response.text().replace(/```json|```/g, '').trim());
@@ -67,12 +67,9 @@ async function run() {
   await downloadFromSketchfab(data.engineQuery, 'engine', 'engine.glb');
 
   const scriptText = Array.isArray(data.narration) ? data.narration.join(' ') : String(data.narration);
-  const tts = new MsEdgeTTS();
-  await tts.setMetadata('en-US-AndrewMultilingualNeural', OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
-  const { audioStream } = tts.toStream(scriptText);
-  const chunks = [];
-  for await (const chunk of audioStream) chunks.push(chunk);
-  fs.writeFileSync('public/voice.mp3', Buffer.concat(chunks));
+  const parts = await googleTTS.getAllAudioBase64(scriptText, { lang: 'en', slow: false, splitPunct: ',.?!' });
+  fs.writeFileSync('public/raw_voice.mp3', Buffer.concat(parts.map(p => Buffer.from(p.base64, 'base64'))));
+  execSync('ffmpeg -y -i public/raw_voice.mp3 -af "asetrate=24000*0.84,aresample=24000,atempo=1.25,bass=g=6" public/voice.mp3', { stdio: 'inherit' });
 
   fs.writeFileSync('props.json', JSON.stringify(data));
   execSync('npx remotion render src/index.ts MyComp out.mp4 --props=./props.json --crf=18 --concurrency=2', { stdio: 'inherit' });
@@ -92,4 +89,5 @@ async function run() {
 }
 
 run().catch(e => { console.error(e); process.exit(1); });
+
 
