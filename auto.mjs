@@ -1,5 +1,5 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import { EdgeTTS } from 'edge-tts-universal';
+import * as googleTTS from 'google-tts-api';
 import { google } from 'googleapis';
 import { execSync } from 'child_process';
 import fs from 'fs';
@@ -14,6 +14,7 @@ async function download3DModel(query, outputFilename) {
     if (url) {
       const fileRes = await fetch(url);
       fs.writeFileSync(`public/${outputFilename}`, Buffer.from(await fileRes.arrayBuffer()));
+      console.log('3D downloaded:', outputFilename);
     }
   } catch (e) { console.log('3D fallback:', e.message); }
 }
@@ -28,7 +29,7 @@ async function run() {
   const prompt = `Create a unique viral 15-second car drag-race & tuning challenge script in English.
   Do NOT repeat: ${JSON.stringify(usedIdeas)}.
   Return ONLY valid JSON:
-  {"title":"Title #shorts","description":"Desc","car1Name":"Car1","car2Name":"Car2","car1Query":"sports car","car2Query":"muscle car","engineQuery":"engine","car1Hp":850,"car2Hp":707,"narration":"35 words script","subtitles":["Part 1","Part 2","Part 3"]}`;
+  {"title":"Title #shorts","description":"Desc","car1Name":"Car1","car2Name":"Car2","car1Query":"sports car","car2Query":"muscle car","engineQuery":"engine","car1Hp":850,"car2Hp":707,"narration":"30 words energetic script","subtitles":["Part 1","Part 2","Part 3"]}`;
 
   const result = await model.generateContent(prompt);
   const data = JSON.parse(result.response.text().replace(/```json|```/g, '').trim());
@@ -40,9 +41,10 @@ async function run() {
 
   console.log('3. Generating voice...');
   const scriptText = Array.isArray(data.narration) ? data.narration.join(' ') : String(data.narration || 'Check out this insane engine build and drag race!');
-  const tts = new EdgeTTS(scriptText, 'en-US-ChristopherNeural', { rate: '+12%' });
-  const audioResult = await tts.synthesize();
-  fs.writeFileSync('public/voice.mp3', Buffer.from(await audioResult.audio.arrayBuffer()));
+  const parts = await googleTTS.getAllAudioBase64(scriptText, { lang: 'en', slow: false, splitPunct: ',.?!' });
+  const audioBuffers = parts.map(p => Buffer.from(p.base64, 'base64'));
+  fs.writeFileSync('public/voice.mp3', Buffer.concat(audioBuffers));
+  console.log('Voice saved successfully!');
 
   console.log('4. Rendering 3D video...');
   fs.writeFileSync('props.json', JSON.stringify(data));
@@ -71,3 +73,4 @@ run().catch(err => {
   console.error('FATAL ERROR:', err);
   process.exit(1);
 });
+
