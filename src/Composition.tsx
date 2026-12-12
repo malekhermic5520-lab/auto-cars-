@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig, interpolate, spring } from 'remotion';
+import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig, interpolate, spring } from 'remotion';
 import { ThreeCanvas } from '@remotion/three';
 import { useGLTF, ContactShadows, Sparkles, Center } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
@@ -113,6 +113,7 @@ export const MyComposition: React.FC<any> = ({
   const car2Z = car2Hp > car1Hp ? 1.5 - raceProgress * 0.22 : 1.5 - raceProgress * 0.14;
 
   const subIndex = Math.min(subtitles.length - 1, Math.floor((frame / 450) * subtitles.length));
+  const isIntro = frame < 150;
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#030508', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
@@ -131,20 +132,20 @@ export const MyComposition: React.FC<any> = ({
 
         <CinematicCamera frame={frame} />
 
-        <Sequence from={0} durationInFrames={150}>
+        <group visible={isIntro}>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
             <circleGeometry args={[7, 64]} />
             <meshStandardMaterial color="#0b0e14" metalness={0.85} roughness={0.18} />
           </mesh>
           <SafeModel file="engine.glb" position={[0, 0.2, 0]} targetSize={1.4 * introPop} rotation={[0, frame * 0.015, 0]} fallbackColor="#ff1e56" />
           <ContactShadows position={[0, 0.01, 0]} opacity={0.8} scale={12} blur={1.8} />
-        </Sequence>
+        </group>
 
-        <Sequence from={150} durationInFrames={300}>
+        <group visible={!isIntro}>
           <NeonHighway speedOffset={raceProgress * 4.5} />
           <SafeModel file="car1.glb" position={[-2.2, 0, car1Z]} targetSize={1.5} rotation={[0, Math.PI, 0]} fallbackColor="#00f0ff" />
           <SafeModel file="car2.glb" position={[2.2, 0, car2Z]} targetSize={1.5} rotation={[0, Math.PI, 0]} fallbackColor="#ff1e56" />
-        </Sequence>
+        </group>
       </ThreeCanvas>
 
       {/* Pro Racing Telemetry HUD */}
@@ -181,4 +182,5 @@ export const MyComposition: React.FC<any> = ({
     </AbsoluteFill>
   );
 };
+
 
