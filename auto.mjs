@@ -20,14 +20,21 @@ const SKETCHFAB_API = `${PROTO}${SF_HOST}/v3`;
 
 async function downloadFromSketchfab(query, type, outputFilename) {
   const token = process.env.SKETCHFAB_TOKEN;
-  const searchTerms = [query, type === 'engine' ? 'car engine turbo' : 'sports car'];
+  const fallbacks = {
+    engine: ['car engine turbo', 'v8 engine'],
+    car1: ['sports car', 'supercar'],
+    car2: ['muscle car', 'race car'],
+    track: ['race track circuit', 'highway road', 'drag strip'],
+  };
+  const searchTerms = [query, ...(fallbacks[type] || [])];
+
   if (token) {
     for (const term of searchTerms) {
       try {
         const headers = { Authorization: `Token ${token}` };
         const res = await fetch(`${SKETCHFAB_API}/search?type=models&q=${encodeURIComponent(term)}&downloadable=true&archives_flavours=false`, { headers });
         const data = await res.json();
-        const modelItem = data.results?.find(m => m.vertexCount < 150000);
+        const modelItem = data.results?.find(m => m.vertexCount < 180000);
         if (modelItem?.uid) {
           const dlRes = await fetch(`${SKETCHFAB_API}/models/${modelItem.uid}/download`, { headers });
           const dlData = await dlRes.json();
@@ -43,9 +50,10 @@ async function downloadFromSketchfab(query, type, outputFilename) {
       } catch {}
     }
   }
-  const fallbackRes = await fetch(FALLBACK_MODELS[type]);
-  fs.writeFileSync(`public/${outputFilename}`, Buffer.from(await fallbackRes.arrayBuffer()));
-  console.log(`Loaded Fallback 3D [${outputFilename}]`);
+  if (FALLBACK_MODELS[type]) {
+    const fallbackRes = await fetch(FALLBACK_MODELS[type]);
+    fs.writeFileSync(`public/${outputFilename}`, Buffer.from(await fallbackRes.arrayBuffer()));
+  }
 }
 
 async function run() {
@@ -54,10 +62,28 @@ async function run() {
   const usedIdeas = fs.existsSync(usedFile) ? JSON.parse(fs.readFileSync(usedFile, 'utf8')) : [];
 
   const model = genAI.getGenerativeModel({ model: 'gemini-3.5-flash-lite' });
-  const prompt = `Create an intense, viral 15-second car tuning & drag-race battle script in English.
+  const prompt = `You are a viral automotive director. Create a 40-second 3D car battle video planned SCENE BY SCENE (4 scenes, 10s each) in English.
+  Pick two famous rival cars, a real tuning upgrade, and a cool 3D race track environment.
   Do NOT repeat: ${JSON.stringify(usedIdeas)}.
   Return ONLY valid JSON:
-  {"title":"Title #shorts","description":"Desc","car1Name":"SUPRA MK4","car2Name":"MUSTANG GT","car1Query":"supra sports car","car2Query":"mustang muscle car","engineQuery":"turbo engine","car1Hp":980,"car2Hp":810,"narration":"30 words deep dramatic announcer script","subtitles":["Part 1","Part 2","Part 3"]}`;
+  {
+    "title": "Catchy Viral Title #shorts",
+    "description": "Engaging description #cars #dragrace #tuning #shorts",
+    "car1Name": "NISSAN GT-R R35",
+    "car2Name": "PORSCHE 911 TURBO S",
+    "car1Query": "nissan gtr r35",
+    "car2Query": "porsche 911",
+    "engineQuery": "twin turbo engine",
+    "trackQuery": "race track circuit",
+    "car1Hp": 1050,
+    "car2Hp": 890,
+    "scenes": [
+      {"subtitle": "Scene 1: Forged twin-turbo upgrade pushes 1050 HP!", "narration": "22 words exciting intro about the engine build"},
+      {"subtitle": "Scene 2: The AWD Godzilla enters the track.", "narration": "22 words introducing Car 1 specs and grip"},
+      {"subtitle": "Scene 3: Facing the lightweight German precision machine.", "narration": "22 words introducing Car 2 specs and speed"},
+      {"subtitle": "Scene 4: Full throttle launch! Who takes the victory?", "narration": "22 words dramatic drag race finish"}
+    ]
+  }`;
 
   const result = await model.generateContent(prompt);
   const data = JSON.parse(result.response.text().replace(/```json|```/g, '').trim());
@@ -65,14 +91,15 @@ async function run() {
   await downloadFromSketchfab(data.car1Query, 'car1', 'car1.glb');
   await downloadFromSketchfab(data.car2Query, 'car2', 'car2.glb');
   await downloadFromSketchfab(data.engineQuery, 'engine', 'engine.glb');
+  await downloadFromSketchfab(data.trackQuery, 'track', 'track.glb');
 
-  const scriptText = Array.isArray(data.narration) ? data.narration.join(' ') : String(data.narration);
-  const parts = await googleTTS.getAllAudioBase64(scriptText, { lang: 'en', slow: false, splitPunct: ',.?!' });
+  const fullNarration = data.scenes.map(s => s.narration).join(' ');
+  const parts = await googleTTS.getAllAudioBase64(fullNarration, { lang: 'en', slow: false, splitPunct: ',.?!' });
   fs.writeFileSync('public/raw_voice.mp3', Buffer.concat(parts.map(p => Buffer.from(p.base64, 'base64'))));
   execSync('ffmpeg -y -i public/raw_voice.mp3 -af "asetrate=24000*0.84,aresample=24000,atempo=1.25,bass=g=6" public/voice.mp3', { stdio: 'inherit' });
 
   fs.writeFileSync('props.json', JSON.stringify(data));
-    execSync('npx remotion render src/index.ts MyComp out.mp4 --props=./props.json --gl=swangle --crf=18 --concurrency=2', { stdio: 'inherit' });
+  execSync('npx remotion render src/index.ts MyComp out.mp4 --props=./props.json --gl=swangle --crf=20 --concurrency=4', { stdio: 'inherit' });
 
   const oauth2Client = new google.auth.OAuth2(process.env.YOUTUBE_CLIENT_ID, process.env.YOUTUBE_CLIENT_SECRET);
   oauth2Client.setCredentials({ refresh_token: process.env.YOUTUBE_REFRESH_TOKEN });
@@ -89,6 +116,7 @@ async function run() {
 }
 
 run().catch(e => { console.error(e); process.exit(1); });
+
 
 
 
