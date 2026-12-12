@@ -23,7 +23,7 @@ async function run() {
   const usedFile = 'used_ideas.json';
   const usedIdeas = fs.existsSync(usedFile) ? JSON.parse(fs.readFileSync(usedFile, 'utf8')) : [];
 
-  const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+  const model = genAI.getGenerativeModel({ model: 'gemini-3.5-flash-lite' });
   const prompt = `Create a unique viral 15-second car drag-race & tuning challenge script in English.
   Do NOT repeat: ${JSON.stringify(usedIdeas)}.
   Return ONLY valid JSON:
