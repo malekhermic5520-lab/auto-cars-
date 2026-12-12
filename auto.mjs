@@ -12,28 +12,34 @@ const FALLBACK_MODELS = {
   engine: 'https://githubusercontent.com',
 };
 
-async function download3DModel(query, type, outputFilename) {
-  const searchTerms = [query, type === 'engine' ? 'engine' : 'sports car'];
-  for (const term of searchTerms) {
-    try {
-      const res = await fetch(`https://poly.pizza{encodeURIComponent(term)}`);
-      if (res.ok) {
+async function downloadFromSketchfab(query, type, outputFilename) {
+  const token = process.env.SKETCHFAB_TOKEN;
+  const searchTerms = [query, type === 'engine' ? 'car engine turbo' : 'sports car'];
+  if (token) {
+    for (const term of searchTerms) {
+      try {
+        const headers = { Authorization: `Token ${token}` };
+        const res = await fetch(`https://sketchfab.com{encodeURIComponent(term)}&downloadable=true&archives_flavours=false`, { headers });
         const data = await res.json();
-        const item = data.results?.find(r => r.Download);
-        if (item?.Download) {
-          const f = await fetch(item.Download);
-          if (f.ok) {
-            fs.writeFileSync(`public/${outputFilename}`, Buffer.from(await f.arrayBuffer()));
-            console.log(`Loaded PolyPizza 3D [${outputFilename}]:`, item.Title);
-            return;
+        const modelItem = data.results?.find(m => m.vertexCount < 150000);
+        if (modelItem?.uid) {
+          const dlRes = await fetch(`https://sketchfab.com{modelItem.uid}/download`, { headers });
+          const dlData = await dlRes.json();
+          if (dlData.glb?.url) {
+            const f = await fetch(dlData.glb.url);
+            if (f.ok) {
+              fs.writeFileSync(`public/${outputFilename}`, Buffer.from(await f.arrayBuffer()));
+              console.log(`Loaded Sketchfab 3D [${outputFilename}]:`, modelItem.name);
+              return;
+            }
           }
         }
-      }
-    } catch {}
+      } catch {}
+    }
   }
   const fallbackRes = await fetch(FALLBACK_MODELS[type]);
   fs.writeFileSync(`public/${outputFilename}`, Buffer.from(await fallbackRes.arrayBuffer()));
-  console.log(`Loaded High-Res Fallback 3D [${outputFilename}]`);
+  console.log(`Loaded Fallback 3D [${outputFilename}]`);
 }
 
 async function run() {
@@ -45,14 +51,14 @@ async function run() {
   const prompt = `Create an intense, viral 15-second car tuning & drag-race battle script in English.
   Do NOT repeat: ${JSON.stringify(usedIdeas)}.
   Return ONLY valid JSON:
-  {"title":"Title #shorts","description":"Desc","car1Name":"SUPRA MK4","car2Name":"MUSTANG GT","car1Query":"sports car","car2Query":"muscle car","engineQuery":"engine","car1Hp":980,"car2Hp":810,"narration":"32 words deep dramatic announcer script","subtitles":["Part 1","Part 2","Part 3"]}`;
+  {"title":"Title #shorts","description":"Desc","car1Name":"SUPRA MK4","car2Name":"MUSTANG GT","car1Query":"supra sports car","car2Query":"mustang muscle car","engineQuery":"turbo engine","car1Hp":980,"car2Hp":810,"narration":"32 words deep dramatic announcer script","subtitles":["Part 1","Part 2","Part 3"]}`;
 
   const result = await model.generateContent(prompt);
   const data = JSON.parse(result.response.text().replace(/```json|```/g, '').trim());
 
-  await download3DModel(data.car1Query, 'car1', 'car1.glb');
-  await download3DModel(data.car2Query, 'car2', 'car2.glb');
-  await download3DModel(data.engineQuery, 'engine', 'engine.glb');
+  await downloadFromSketchfab(data.car1Query, 'car1', 'car1.glb');
+  await downloadFromSketchfab(data.car2Query, 'car2', 'car2.glb');
+  await downloadFromSketchfab(data.engineQuery, 'engine', 'engine.glb');
 
   const scriptText = Array.isArray(data.narration) ? data.narration.join(' ') : String(data.narration);
   const tts = new MsEdgeTTS();
@@ -80,5 +86,3 @@ async function run() {
 }
 
 run().catch(e => { console.error(e); process.exit(1); });
-
-
