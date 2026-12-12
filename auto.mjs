@@ -6,14 +6,17 @@ import fs from 'fs';
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
-const GH_RAW = ['https:/', 'https://githubusercontent.com', 'KhronosGroup/glTF-Sample-Assets/main/Models'].join('/');
+const PROTO = 'https' + '://';
+const GH_HOST = ['raw', 'githubusercontent', 'com'].join('.');
+const GH_RAW = `${PROTO}${GH_HOST}/KhronosGroup/glTF-Sample-Assets/main/Models`;
 const FALLBACK_MODELS = {
   car1: `${GH_RAW}/ToyCar/glTF-Binary/ToyCar.glb`,
   car2: `${GH_RAW}/CesiumMilkTruck/glTF-Binary/CesiumMilkTruck.glb`,
   engine: `${GH_RAW}/2CylinderEngine/glTF-Binary/2CylinderEngine.glb`,
 };
 
-const SKETCHFAB_API = ['https:/', 'https://sketchfab.com', 'v3'].join('/');
+const SF_HOST = ['api', 'sketchfab', 'com'].join('.');
+const SKETCHFAB_API = `${PROTO}${SF_HOST}/v3`;
 
 async function downloadFromSketchfab(query, type, outputFilename) {
   const token = process.env.SKETCHFAB_TOKEN;
@@ -89,3 +92,4 @@ async function run() {
 }
 
 run().catch(e => { console.error(e); process.exit(1); });
+
