@@ -29,4 +29,3 @@ jobs:
           git commit -m "update ideas" || exit 0
           git push || exit 0
 
-
