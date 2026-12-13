@@ -127,9 +127,9 @@ async function run() {
   const hudFilter = `drawtext=fontfile=${font}:text='${hudText}':fontcolor=yellow:fontsize=36:box=1:boxcolor=black@0.8:boxborderw=14:x=(w-text_w)/2:y=110`;
 
   try {
-    execSync(`ffmpeg -y -i raw_video.mp4 -i public/voice.mp3 -vf "${hudFilter},${drawFilters}" -c:v libx264 -crf 19 -c:a aac -shortest out.mp4`, { stdio: 'inherit' });
+    execSync(`ffmpeg -y -framerate 24 -i frames/frame_%04d.png -i public/voice.mp3 -vf "${hudFilter},${drawFilters}" -c:v libx264 -pix_fmt yuv420p -crf 19 -c:a aac -shortest out.mp4`, { stdio: 'inherit' });
   } catch {
-    execSync(`ffmpeg -y -i raw_video.mp4 -i public/voice.mp3 -c:v libx264 -crf 19 -c:a aac -shortest out.mp4`, { stdio: 'inherit' });
+    execSync(`ffmpeg -y -framerate 24 -i frames/frame_%04d.png -i public/voice.mp3 -c:v libx264 -pix_fmt yuv420p -crf 19 -c:a aac -shortest out.mp4`, { stdio: 'inherit' });
   }
 
   const oauth2Client = new google.auth.OAuth2(process.env.YOUTUBE_CLIENT_ID, process.env.YOUTUBE_CLIENT_SECRET);
