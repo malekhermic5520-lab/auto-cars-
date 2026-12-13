@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg
+      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg xvfb
       - run: npm install @google/generative-ai google-tts-api googleapis
       - env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -21,7 +21,7 @@ jobs:
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           SKETCHFAB_TOKEN: ${{ secrets.SKETCHFAB_TOKEN }}
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
-        run: node auto.mjs
+        run: xvfb-run -a node auto.mjs
       - run: |
           git config user.name "AutoBot"
           git config user.email "bot@https://github.com"
