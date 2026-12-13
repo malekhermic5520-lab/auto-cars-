@@ -115,17 +115,22 @@ async function run() {
   fs.writeFileSync('props.json', JSON.stringify(data));
   execSync('blender -b -P render.py', { stdio: 'inherit' });
 
+  const font = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf';
   const drawFilters = data.scenes.map((s, i) => {
     const start = i * 10;
     const end = (i + 1) * 10;
     const cleanText = String(s.subtitle || '').replace(/[^a-zA-Z0-9 !?.-]/g, '').toUpperCase();
-    return `drawtext=text='${cleanText}':fontcolor=white:fontsize=46:box=1:boxcolor=black@0.75:boxborderw=18:x=(w-text_w)/2:y=h-260:enable='between(t,${start},${end})'`;
+    return `drawtext=fontfile=${font}:text='${cleanText}':fontcolor=white:fontsize=42:box=1:boxcolor=black@0.75:boxborderw=18:x=(w-text_w)/2:y=h-260:enable='between(t,${start},${end})'`;
   }).join(',');
 
   const hudText = `${data.car1Name} (${data.car1Hp} HP)  VS  ${data.car2Name} (${data.car2Hp} HP)`.replace(/[^a-zA-Z0-9 ()-]/g, '');
-  const hudFilter = `drawtext=text='${hudText}':fontcolor=yellow:fontsize=38:box=1:boxcolor=black@0.8:boxborderw=14:x=(w-text_w)/2:y=110`;
+  const hudFilter = `drawtext=fontfile=${font}:text='${hudText}':fontcolor=yellow:fontsize=36:box=1:boxcolor=black@0.8:boxborderw=14:x=(w-text_w)/2:y=110`;
 
-  execSync(`ffmpeg -y -i raw_video.mp4 -i public/voice.mp3 -vf "${hudFilter},${drawFilters}" -c:v libx264 -crf 19 -c:a aac -shortest out.mp4`, { stdio: 'inherit' });
+  try {
+    execSync(`ffmpeg -y -i raw_video.mp4 -i public/voice.mp3 -vf "${hudFilter},${drawFilters}" -c:v libx264 -crf 19 -c:a aac -shortest out.mp4`, { stdio: 'inherit' });
+  } catch {
+    execSync(`ffmpeg -y -i raw_video.mp4 -i public/voice.mp3 -c:v libx264 -crf 19 -c:a aac -shortest out.mp4`, { stdio: 'inherit' });
+  }
 
   const oauth2Client = new google.auth.OAuth2(process.env.YOUTUBE_CLIENT_ID, process.env.YOUTUBE_CLIENT_SECRET);
   oauth2Client.setCredentials({ refresh_token: process.env.YOUTUBE_REFRESH_TOKEN });
@@ -142,5 +147,4 @@ async function run() {
 }
 
 run().catch(e => { console.error(e); process.exit(1); });
-
 
