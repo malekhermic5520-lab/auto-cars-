@@ -6,7 +6,13 @@ with open("props.json", "r") as f:
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
-scene.render.engine = 'BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items] else 'BLENDER_EEVEE'
+
+engines = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items]
+scene.render.engine = 'BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in engines else ('BLENDER_EEVEE' if 'BLENDER_EEVEE' in engines else 'CYCLES')
+if scene.render.engine == 'CYCLES':
+    scene.cycles.samples = 16
+    scene.cycles.use_denoising = False
+
 scene.render.resolution_x = 1080
 scene.render.resolution_y = 1920
 scene.render.fps = 24
@@ -61,7 +67,9 @@ bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, -0.02))
 ground = bpy.context.active_object
 mat_g = bpy.data.materials.new("Grass")
 mat_g.use_nodes = True
-mat_g.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.12, 0.28, 0.09, 1)
+bsdf_g = next((n for n in mat_g.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+if bsdf_g:
+    bsdf_g.inputs[0].default_value = (0.12, 0.28, 0.09, 1)
 ground.data.materials.append(mat_g)
 
 bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 40, 0))
@@ -69,8 +77,9 @@ road = bpy.context.active_object
 road.scale = (14, 160, 1)
 mat_r = bpy.data.materials.new("Asphalt")
 mat_r.use_nodes = True
-mat_r.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.08, 0.09, 0.11, 1)
-mat_r.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.65
+bsdf_r = next((n for n in mat_r.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+if bsdf_r:
+    bsdf_r.inputs[0].default_value = (0.08, 0.09, 0.11, 1)
 road.data.materials.append(mat_r)
 
 track = import_and_fit("public/track.glb", 45.0, (0, 35, 0))
@@ -161,3 +170,4 @@ scene.render.ffmpeg.codec = 'H264'
 scene.render.ffmpeg.constant_rate_factor = 'MEDIUM'
 scene.render.filepath = os.path.abspath("raw_video.mp4")
 bpy.ops.render.render(animation=True)
+
