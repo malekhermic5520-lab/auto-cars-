@@ -120,16 +120,16 @@ async function run() {
     const start = i * 10;
     const end = (i + 1) * 10;
     const cleanText = String(s.subtitle || '').replace(/[^a-zA-Z0-9 !?.-]/g, '').toUpperCase();
-    return `drawtext=fontfile=${font}:text='${cleanText}':fontcolor=white:fontsize=42:box=1:boxcolor=black@0.75:boxborderw=18:x=(w-text_w)/2:y=h-260:enable='between(t,${start},${end})'`;
+    return `drawtext=fontfile=${font}:text='${cleanText}':fontcolor=white:fontsize=34:box=1:boxcolor=black@0.75:boxborderw=14:x=(w-text_w)/2:y=h-190:enable='between(t,${start},${end})'`;
   }).join(',');
 
   const hudText = `${data.car1Name} (${data.car1Hp} HP)  VS  ${data.car2Name} (${data.car2Hp} HP)`.replace(/[^a-zA-Z0-9 ()-]/g, '');
-  const hudFilter = `drawtext=fontfile=${font}:text='${hudText}':fontcolor=yellow:fontsize=36:box=1:boxcolor=black@0.8:boxborderw=14:x=(w-text_w)/2:y=110`;
+  const hudFilter = `drawtext=fontfile=${font}:text='${hudText}':fontcolor=yellow:fontsize=28:box=1:boxcolor=black@0.8:boxborderw=12:x=(w-text_w)/2:y=80`;
 
   try {
-    execSync(`ffmpeg -y -framerate 24 -i frames/frame_%04d.png -i public/voice.mp3 -vf "${hudFilter},${drawFilters}" -c:v libx264 -pix_fmt yuv420p -crf 19 -c:a aac -shortest out.mp4`, { stdio: 'inherit' });
+    execSync(`ffmpeg -y -framerate 20 -i frames/frame_%04d.png -i public/voice.mp3 -vf "${hudFilter},${drawFilters}" -c:v libx264 -pix_fmt yuv420p -crf 19 -c:a aac -shortest out.mp4`, { stdio: 'inherit' });
   } catch {
-    execSync(`ffmpeg -y -framerate 24 -i frames/frame_%04d.png -i public/voice.mp3 -c:v libx264 -pix_fmt yuv420p -crf 19 -c:a aac -shortest out.mp4`, { stdio: 'inherit' });
+    execSync(`ffmpeg -y -framerate 20 -i frames/frame_%04d.png -i public/voice.mp3 -c:v libx264 -pix_fmt yuv420p -crf 19 -c:a aac -shortest out.mp4`, { stdio: 'inherit' });
   }
 
   const oauth2Client = new google.auth.OAuth2(process.env.YOUTUBE_CLIENT_ID, process.env.YOUTUBE_CLIENT_SECRET);
@@ -147,4 +147,5 @@ async function run() {
 }
 
 run().catch(e => { console.error(e); process.exit(1); });
+
 
