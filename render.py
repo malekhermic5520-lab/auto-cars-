@@ -9,15 +9,21 @@ scene = bpy.context.scene
 
 engines = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items]
 scene.render.engine = 'BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in engines else ('BLENDER_EEVEE' if 'BLENDER_EEVEE' in engines else 'CYCLES')
+if hasattr(scene, 'eevee'):
+    scene.eevee.taa_render_samples = 4
+    if hasattr(scene.eevee, 'use_raytracing'):
+        scene.eevee.use_raytracing = False
+    if hasattr(scene.eevee, 'use_shadows'):
+        scene.eevee.use_shadows = False
 if scene.render.engine == 'CYCLES':
-    scene.cycles.samples = 16
+    scene.cycles.samples = 4
     scene.cycles.use_denoising = False
 
-scene.render.resolution_x = 1080
-scene.render.resolution_y = 1920
-scene.render.fps = 24
+scene.render.resolution_x = 720
+scene.render.resolution_y = 1280
+scene.render.fps = 20
 scene.frame_start = 1
-scene.frame_end = 960
+scene.frame_end = 800
 
 world = bpy.data.worlds.new("DayWorld")
 scene.world = world
@@ -44,6 +50,9 @@ def import_and_fit(filepath, target_size, loc, rot_z=0):
     parent = bpy.data.objects.new(filepath + "_root", None)
     scene.collection.objects.link(parent)
     for o in imported:
+        if o.type == 'MESH' and len(o.data.polygons) > 8000:
+            mod = o.modifiers.new(name="FastMesh", type='DECIMATE')
+            mod.ratio = 8000.0 / len(o.data.polygons)
         if o.parent is None:
             o.parent = parent
     bpy.context.view_layer.update()
@@ -93,7 +102,7 @@ for obj in [engine]:
             child.hide_render = False
             child.keyframe_insert("hide_render", frame=1)
             child.hide_render = True
-            child.keyframe_insert("hide_render", frame=241)
+            child.keyframe_insert("hide_render", frame=201)
 
 for obj in [car1, car2, track]:
     if obj:
@@ -101,26 +110,26 @@ for obj in [car1, car2, track]:
             child.hide_render = True
             child.keyframe_insert("hide_render", frame=1)
             child.hide_render = False
-            child.keyframe_insert("hide_render", frame=241)
+            child.keyframe_insert("hide_render", frame=201)
 
 if engine:
     engine.rotation_euler[2] = 0
     engine.keyframe_insert("rotation_euler", frame=1)
     engine.rotation_euler[2] = math.radians(360)
-    engine.keyframe_insert("rotation_euler", frame=240)
+    engine.keyframe_insert("rotation_euler", frame=200)
 
 c1_win = data.get("car1Hp", 900) >= data.get("car2Hp", 800)
 if car1:
     car1.location.y = 0
-    car1.keyframe_insert("location", frame=720)
+    car1.keyframe_insert("location", frame=600)
     car1.location.y = 85 if c1_win else 68
-    car1.keyframe_insert("location", frame=960)
+    car1.keyframe_insert("location", frame=800)
 
 if car2:
     car2.location.y = 0
-    car2.keyframe_insert("location", frame=720)
+    car2.keyframe_insert("location", frame=600)
     car2.location.y = 85 if not c1_win else 68
-    car2.keyframe_insert("location", frame=960)
+    car2.keyframe_insert("location", frame=800)
 
 target = bpy.data.objects.new("CamTarget", None)
 scene.collection.objects.link(target)
@@ -139,30 +148,30 @@ target.keyframe_insert("location", frame=1)
 cam.location = (3.8, -3.8, 2.2)
 cam.keyframe_insert("location", frame=1)
 cam.location = (-3.8, -3.8, 2.5)
-cam.keyframe_insert("location", frame=240)
+cam.keyframe_insert("location", frame=200)
 
 target.location = (-2.3, 0, 0.9)
-target.keyframe_insert("location", frame=241)
+target.keyframe_insert("location", frame=201)
 cam.location = (-5.5, -4.5, 1.8)
-cam.keyframe_insert("location", frame=241)
+cam.keyframe_insert("location", frame=201)
 cam.location = (-4.5, 4.5, 2.0)
-cam.keyframe_insert("location", frame=480)
+cam.keyframe_insert("location", frame=400)
 
 target.location = (2.3, 0, 0.9)
-target.keyframe_insert("location", frame=481)
+target.keyframe_insert("location", frame=401)
 cam.location = (5.5, -4.5, 1.8)
-cam.keyframe_insert("location", frame=481)
+cam.keyframe_insert("location", frame=401)
 cam.location = (4.5, 4.5, 2.0)
-cam.keyframe_insert("location", frame=720)
+cam.keyframe_insert("location", frame=600)
 
 target.location = (0, 5, 0.9)
-target.keyframe_insert("location", frame=721)
+target.keyframe_insert("location", frame=601)
 cam.location = (0, -7.5, 2.4)
-cam.keyframe_insert("location", frame=721)
+cam.keyframe_insert("location", frame=601)
 target.location = (0, 82, 0.9)
-target.keyframe_insert("location", frame=960)
+target.keyframe_insert("location", frame=800)
 cam.location = (0, 68, 2.6)
-cam.keyframe_insert("location", frame=960)
+cam.keyframe_insert("location", frame=800)
 
 os.makedirs("frames", exist_ok=True)
 scene.render.image_settings.file_format = 'PNG'
