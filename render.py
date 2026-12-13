@@ -164,10 +164,8 @@ target.keyframe_insert("location", frame=960)
 cam.location = (0, 68, 2.6)
 cam.keyframe_insert("location", frame=960)
 
-scene.render.image_settings.file_format = 'FFMPEG'
-scene.render.ffmpeg.format = 'MPEG4'
-scene.render.ffmpeg.codec = 'H264'
-scene.render.ffmpeg.constant_rate_factor = 'MEDIUM'
-scene.render.filepath = os.path.abspath("raw_video.mp4")
+os.makedirs("frames", exist_ok=True)
+scene.render.image_settings.file_format = 'PNG'
+scene.render.filepath = os.path.abspath("frames/frame_")
 bpy.ops.render.render(animation=True)
 
