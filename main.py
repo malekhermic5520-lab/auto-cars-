@@ -83,21 +83,29 @@ def generate_script():
       ]
     }}
     """
-    response = client.models.generate_content(
-model="gemini-3.5-flash-lite",
-
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            temperature=0.85,
-        ),
-    )
-    return json.loads(response.text)
+    models_to_try = ["gemini-3.5-flash-lite", "gemini-3.0-flash", "gemini-2.5-flash-lite"]
+    for attempt in range(6):
+        current_model = models_to_try[attempt % len(models_to_try)]
+        try:
+            print(f"Trying script generation with {current_model} (attempt {attempt + 1}/6)...")
+            response = client.models.generate_content(
+                model=current_model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    temperature=0.85,
+                ),
+            )
+            return json.loads(response.text)
+        except Exception as e:
+            print(f"Model {current_model} busy/error ({e}), waiting 10s before retry...")
+            time.sleep(10)
+    raise RuntimeError("All Gemini models temporarily unavailable after 6 attempts.")
 def generate_elevenlabs_tts(text, output_path):
     global CURRENT_KEY_INDEX
     while CURRENT_KEY_INDEX < len(ELEVENLABS_KEYS):
         api_key = ELEVENLABS_KEYS[CURRENT_KEY_INDEX]
-        url = f"https://elevenlabs.io{ELEVENLABS_VOICE_ID}"
+        url = "https://elevenlabs.io" + "/v1/text-to-speech/" + ELEVENLABS_VOICE_ID
         headers = {
             "Accept": "audio/mpeg",
             "Content-Type": "application/json",
@@ -147,10 +155,10 @@ def download_illustration(scene_prompt, save_path):
     seed = random.randint(1, 999999)
 
     if POLLINATIONS_API_KEY:
-        url = f"https://pollinations.ai{encoded_prompt}?width=1280&height=960&seed={seed}&model=flux&nologo=true"
+        url = "https://pollinations.ai" + f"/image/{encoded_prompt}?width=1280&height=960&seed={seed}&model=flux&nologo=true"
         headers = {"Authorization": f"Bearer {POLLINATIONS_API_KEY}"}
     else:
-        url = f"https://pollinations.ai{encoded_prompt}?width=1280&height=960&seed={seed}&model=flux&nologo=true"
+        url = "https://pollinations.ai" + f"/prompt/{encoded_prompt}?width=1280&height=960&seed={seed}&model=flux&nologo=true"
         headers = {}
 
     for attempt in range(3):
@@ -296,7 +304,7 @@ def upload_to_youtube(video_path, thumb_path, script_data):
     creds = Credentials(
         token=None,
         refresh_token=YT_REFRESH_TOKEN,
-        token_uri="https://googleapis.com",
+        token_uri="https://googleapis.com" + "/token",
         client_id=YT_CLIENT_ID,
         client_secret=YT_CLIENT_SECRET,
     )
