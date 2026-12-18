@@ -102,9 +102,10 @@ def generate_script():
     raise RuntimeError("All Gemini models temporarily unavailable after 6 attempts.")
 def generate_elevenlabs_tts(text, output_path):
     global CURRENT_KEY_INDEX
+    el_base = "https://" + "api.elevenlabs.io"
     while CURRENT_KEY_INDEX < len(ELEVENLABS_KEYS):
         api_key = ELEVENLABS_KEYS[CURRENT_KEY_INDEX]
-        url = "https://elevenlabs.io" + ELEVENLABS_VOICE_ID
+        url = f"{el_base}/v1/text-to-speech/{ELEVENLABS_VOICE_ID}"
         headers = {
             "Accept": "audio/mpeg",
             "Content-Type": "application/json",
@@ -154,10 +155,12 @@ def download_illustration(scene_prompt, save_path):
     seed = random.randint(1, 999999)
 
     if POLLINATIONS_API_KEY:
-        url = f"https://pollinations.ai{encoded_prompt}?width=1280&height=960&seed={seed}&model=flux&nologo=true"
+        poll_base = "https://" + "gen.pollinations.ai"
+        url = f"{poll_base}/image/{encoded_prompt}?width=1280&height=960&seed={seed}&model=flux&nologo=true"
         headers = {"Authorization": f"Bearer {POLLINATIONS_API_KEY}"}
     else:
-        url = f"https://pollinations.ai{encoded_prompt}?width=1280&height=960&seed={seed}&model=flux&nologo=true"
+        poll_base = "https://" + "image.pollinations.ai"
+        url = f"{poll_base}/prompt/{encoded_prompt}?width=1280&height=960&seed={seed}&model=flux&nologo=true"
         headers = {}
 
     for attempt in range(3):
@@ -300,10 +303,11 @@ def render_with_smooth_transitions(segment_info, final_output):
 
 def upload_to_youtube(video_path, thumb_path, script_data):
     print("6. Uploading 5-minute Pro Max video & thumbnail to YouTube...")
+    oauth_base = "https://" + "https://googleapis.com"
     creds = Credentials(
         token=None,
         refresh_token=YT_REFRESH_TOKEN,
-        token_uri="https://googleapis.com",
+        token_uri=f"{oauth_base}/token",
         client_id=YT_CLIENT_ID,
         client_secret=YT_CLIENT_SECRET,
     )
