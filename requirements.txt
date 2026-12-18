@@ -1,5 +1,5 @@
 google-genai
-edge-tts
+gTTS
 Pillow
 requests
 google-auth
