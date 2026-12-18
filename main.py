@@ -6,7 +6,7 @@ import asyncio
 import subprocess
 import urllib.parse
 import requests
-import edge_tts
+from gtts import gTTS
 from PIL import Image, ImageDraw, ImageFont
 from google import genai
 from google.genai import types
@@ -26,7 +26,6 @@ ELEVENLABS_KEYS = [k.strip() for k in RAW_EL_KEYS.split(",") if k.strip()]
 CURRENT_KEY_INDEX = 0
 
 ELEVENLABS_VOICE_ID = "nPczCjzI2devNBz1zQrb"
-FALLBACK_EDGE_VOICE = "en-US-AndrewNeural"
 
 # --- SIGNATURE RECURRING CHARACTER (MASCOT ANCHOR) ---
 MASCOT_DESCRIPTION = (
@@ -105,7 +104,7 @@ def generate_elevenlabs_tts(text, output_path):
     global CURRENT_KEY_INDEX
     while CURRENT_KEY_INDEX < len(ELEVENLABS_KEYS):
         api_key = ELEVENLABS_KEYS[CURRENT_KEY_INDEX]
-        url = "https://elevenlabs.io" + "/v1/text-to-speech/" + ELEVENLABS_VOICE_ID
+        url = "https://elevenlabs.io" + ELEVENLABS_VOICE_ID
         headers = {
             "Accept": "audio/mpeg",
             "Content-Type": "application/json",
@@ -128,7 +127,7 @@ def generate_elevenlabs_tts(text, output_path):
                     f.write(r.content)
                 return True
             else:
-                print(f"Key #{CURRENT_KEY_INDEX + 1} exhausted/error ({r.status_code}), rotating...")
+                print(f"Key #{CURRENT_KEY_INDEX + 1} error ({r.status_code}): {r.text[:120]}")
                 CURRENT_KEY_INDEX += 1
         except Exception as e:
             print(f"ElevenLabs request error ({e}), rotating...")
@@ -138,8 +137,8 @@ def generate_elevenlabs_tts(text, output_path):
 async def generate_tts(text, output_path):
     if generate_elevenlabs_tts(text, output_path):
         return
-    communicate = edge_tts.Communicate(text, FALLBACK_EDGE_VOICE, rate="+6%")
-    await communicate.save(output_path)
+    tts = gTTS(text=text, lang="en", slow=False)
+    tts.save(output_path)
 
 def get_audio_duration(audio_path):
     cmd = [
@@ -155,10 +154,10 @@ def download_illustration(scene_prompt, save_path):
     seed = random.randint(1, 999999)
 
     if POLLINATIONS_API_KEY:
-        url = "https://pollinations.ai" + f"/image/{encoded_prompt}?width=1280&height=960&seed={seed}&model=flux&nologo=true"
+        url = f"https://pollinations.ai{encoded_prompt}?width=1280&height=960&seed={seed}&model=flux&nologo=true"
         headers = {"Authorization": f"Bearer {POLLINATIONS_API_KEY}"}
     else:
-        url = "https://pollinations.ai" + f"/prompt/{encoded_prompt}?width=1280&height=960&seed={seed}&model=flux&nologo=true"
+        url = f"https://pollinations.ai{encoded_prompt}?width=1280&height=960&seed={seed}&model=flux&nologo=true"
         headers = {}
 
     for attempt in range(3):
@@ -304,7 +303,7 @@ def upload_to_youtube(video_path, thumb_path, script_data):
     creds = Credentials(
         token=None,
         refresh_token=YT_REFRESH_TOKEN,
-        token_uri="https://googleapis.com" + "/token",
+        token_uri="https://googleapis.com",
         client_id=YT_CLIENT_ID,
         client_secret=YT_CLIENT_SECRET,
     )
